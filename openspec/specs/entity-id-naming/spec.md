@@ -72,9 +72,14 @@ setzt, auch über eine eigene `name`-Property. Gibt es weder noch, entfällt der
 
 ### Requirement: Eigene name-Property
 Überschreibt die Klasse einer Entität `name` und ändert die Property den Namen gegenüber HAs eigener Berechnung,
-SHALL wie bei HA dieser Name gelten. Reicht sie nur weiter (ZHA, Matter ohne Postfix), gilt der englische Name wie oben. Hat die Entität zusätzlich einen
-Übersetzungsschlüssel, ist die Sprache des Namens unklar: dann SHALL sie ihre ID behalten und als „ohne englischen
-Namen“ gemeldet werden.
+SHALL wie bei HA dieser Name gelten. Reicht sie nur weiter (ZHA, Matter ohne Postfix), gilt der englische Name wie oben.
+Liefert die Property keinen Namen, ist es die Hauptentität, und der Entitätsteil entfällt. Entspricht der Name dem der
+Gerätklasse in der Server-Sprache, SHALL der englische Name der Gerätklasse gelten. Führt die Bibliothek der Integration
+den englischen Namen neben dem übersetzten (Homematic(IP) Local) und zeigt die Property genau den übersetzten, SHALL der
+englische gelten, ohne Teile, die die Übersetzung weglässt („State ch2“ wird „ch2“). Hängt die Property etwas an den
+übersetzten Namen an („Helligkeit ch1“), SHALL nur der übersetzte Teil ersetzt werden. Trifft nichts davon zu und hat die
+Entität einen Übersetzungsschlüssel, ist die Sprache des Namens unklar: dann SHALL sie ihre ID behalten und als „ohne
+englischen Namen“ gemeldet werden.
 
 #### Scenario: Name aus der Property
 - **GIVEN** zwei Entitäten eines Geräts, deren Klasse `name` überschreibt („Power 1“, „Power 2“)
@@ -93,6 +98,25 @@ Namen“ gemeldet werden.
 - **WHEN** sie angelegt wird
 - **THEN** bleibt ihre ID, und `check` meldet „ohne englischen Namen“
 - Beleg: pytest `test_name_property_with_translation_key_not_guessed`
+
+#### Scenario: Bibliothek übersetzt selbst
+- **GIVEN** ein Homematic-Gerät mit Kurzname `dryer`: ein Schalter ohne eigenen Namen, ein Sensor „Luftfeuchtigkeit“ mit
+  Gerätklasse `humidity` und ein „Energiezähler“, dessen Datenpunkt englisch „Energy Counter“ heißt
+- **WHEN** die Ziel-IDs berechnet werden
+- **THEN** enden sie auf `dryer`, `dryer_humidity` und `dryer_energy_counter`
+- Beleg: pytest `test_name_from_library`
+
+#### Scenario: Übersetzter Name mit Zusatz
+- **GIVEN** eine Entität mit Übersetzungsschlüssel `temperature`, deren Property „Temperatur ch1“ liefert
+- **WHEN** die Ziel-ID berechnet wird
+- **THEN** endet sie auf `_temperature_ch1`
+- Beleg: pytest `test_translated_name_with_suffix`, `test_name_with_postfix` (Gerätklasse, gleiches Wort in beiden Sprachen)
+
+#### Scenario: Später aktiviert
+- **GIVEN** eine deaktiviert angelegte Entität, deren ID nur aus dem deutschen Namen in der Registry entstand
+- **WHEN** jemand sie aktiviert und sie ihren ersten Zustand meldet
+- **THEN** bekommt sie die englische Ziel-ID, sofern sie nirgends verwendet wird
+- Beleg: pytest `test_enabled_later_gets_english_name`, `test_short_name_changed_before_enabled_entity_reports`
 
 ### Requirement: Nachziehen bei Kurzname und Bereich
 Wird der Kurzname eines Geräts bestätigt oder geändert oder wechselt das Gerät seinen Bereich, SHALL die
@@ -147,6 +171,12 @@ schon vergeben ist, nicht umbenennen. Sie SHALL nie eine Nummer anhängen, um ei
 - **WHEN** danach der Kurzname ihres Geräts geändert wird
 - **THEN** bleibt die von Hand gesetzte ID
 - Beleg: pytest `test_manual_id_kept`
+
+#### Scenario: Von Hand auf die Ziel-ID gesetzt
+- **GIVEN** jemand setzt die ID einer Entität von Hand auf genau die Ziel-ID, und eine Prüfung ist seither gelaufen
+- **WHEN** danach der Kurzname ihres Geräts geändert wird
+- **THEN** zieht die ID wieder mit
+- Beleg: pytest `test_manual_id_matching_schema_follows`
 
 #### Scenario: Kollision
 - **GIVEN** die Ziel-ID `sensor.office_desk_thermostat_temperature` ist schon vergeben

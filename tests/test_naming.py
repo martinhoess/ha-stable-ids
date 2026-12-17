@@ -1,5 +1,7 @@
 """entity-id-naming: Ziel-ID und Umbenennen."""
 
+from types import SimpleNamespace
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -374,6 +376,156 @@ class PassThroughName(DemoSensor):
     @property
     def name(self):  # noqa: ANN201
         return super().name
+
+
+class LibraryNamed(DemoSensor):
+    """Wie Homematic(IP) Local: Die Bibliothek übersetzt, der englische Name liegt am Datenpunkt."""
+
+    def __init__(self, uid: str, device: str, english: str, local: str | None, **attrs) -> None:
+        super().__init__(uid, device, **attrs)
+        self._data_point = SimpleNamespace(name=english, translated_name=local or "")
+        self._local = local
+
+    @property
+    def name(self) -> str | None:
+        return self._local
+
+
+async def test_name_from_library(hass: HomeAssistant, manager, source_entry) -> None:
+    dev = device(hass, source_entry, "h1", "Steckdose Trockner")
+    await manager.async_set_short_name(dev.id, "dryer")
+    await add(
+        hass,
+        source_entry,
+        LibraryNamed("main", "h1", "State", None, translation_key="state"),
+        LibraryNamed("cls", "h1", "Low Bat", "Luftfeuchtigkeit", device_class=SensorDeviceClass.HUMIDITY),
+        LibraryNamed("cnt", "h1", "Energy Counter", "Energiezähler"),
+        LibraryNamed("key", "h1", "Brightness", "Helligkeit", translation_key="brightness"),
+        LibraryNamed("ch", "h1", "State ch2", "ch2", translation_key="state"),
+        LibraryNamed("suffix", "h1", "Level ch1", "Temperatur ch1", translation_key="temperature"),
+    )
+    reg = er.async_get(hass)
+    ids = {
+        u: reg.async_get_entity_id("sensor", "demo_plat", u)
+        for u in ("main", "cls", "cnt", "key", "ch", "suffix")
+    }
+    assert ids == {
+        "main": "sensor.dryer",
+        "cls": "sensor.dryer_humidity",
+        "cnt": "sensor.dryer_energy_counter",
+        "key": "sensor.dryer_brightness",
+        "ch": "sensor.dryer_ch2",
+        "suffix": "sensor.dryer_level_ch1",
+    }
+    assert await manager.async_check() == []
+
+
+async def test_translated_name_with_suffix(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Datenpunkt ohne eigene Übersetzung, Property hängt einen Kanal an HAs Namen."""
+    dev = device(hass, source_entry, "h1", "Dimmer")
+    await manager.async_set_short_name(dev.id, "dimmer")
+    entity = LibraryNamed("u1", "h1", "Level ch1", "Temperatur ch1", translation_key="temperature")
+    entity._data_point.translated_name = "Level ch1"
+    own = LibraryNamed("u2", "h1", "channel_4_schedule_lock", "Zeitplan 4")
+    own._data_point.translated_name = "channel_4_schedule_lock"
+    await add(hass, source_entry, entity, own)
+    reg = er.async_get(hass)
+    assert reg.async_get_entity_id("sensor", "demo_plat", "u1") == "sensor.dimmer_temperature_ch1"
+    assert reg.async_get_entity_id("sensor", "demo_plat", "u2") == "sensor.dimmer_zeitplan_4"
+
+
+class PostfixedName(DemoSensor):
+    """Wie Matter: HAs Name plus Postfix."""
+
+    @property
+    def name(self) -> str | None:
+        return f"{super().name} (2)"
+
+
+async def test_name_with_postfix(hass: HomeAssistant, manager, source_entry) -> None:
+    """Auch ohne Übersetzungsschlüssel (Gerätklasse) und bei gleichem Wort in beiden Sprachen."""
+    dev = device(hass, source_entry, "m1", "Matter-Gerät")
+    await manager.async_set_short_name(dev.id, "matter")
+    await add(
+        hass,
+        source_entry,
+        PostfixedName("cls", "m1", device_class=SensorDeviceClass.HUMIDITY),
+        PostfixedName("same", "m1", translation_key="thermostat"),
+    )
+    reg = er.async_get(hass)
+    assert reg.async_get_entity_id("sensor", "demo_plat", "cls") == "sensor.matter_humidity_2"
+    assert reg.async_get_entity_id("sensor", "demo_plat", "same") == "sensor.matter_thermostat_2"
+
+
+async def test_short_name_changed_before_enabled_entity_reports(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """HA lädt erst 30 s nach dem Aktivieren neu; benennen wir dazwischen um, gilt die Vormerkung weiter."""
+    dev = device(hass, source_entry, "h1", "Steckdose")
+    await manager.async_set_short_name(dev.id, "plug")
+    sensor = {"english": "Operating Voltage", "local": "Betriebsspannung"}
+    await add(
+        hass,
+        source_entry,
+        LibraryNamed("u1", "h1", **sensor, entity_registry_enabled_default=False),
+    )
+    reg = er.async_get(hass)
+    reg.async_update_entity("sensor.plug_betriebsspannung", disabled_by=None)
+    await hass.async_block_till_done()
+    await manager.async_set_short_name(dev.id, "socket")
+    await hass.async_block_till_done()
+    await add(hass, source_entry, LibraryNamed("u1", "h1", **sensor))
+    assert (
+        reg.async_get_entity_id("sensor", "demo_plat", "u1")
+        == "sensor.socket_operating_voltage"
+    )
+
+
+async def test_enabled_later_gets_english_name(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Deaktiviert angelegt gilt nur der Name aus der Registry, nach dem Aktivieren der englische."""
+    dev = device(hass, source_entry, "h1", "Steckdose")
+    await manager.async_set_short_name(dev.id, "plug")
+    sensor = {"english": "Operating Voltage", "local": "Betriebsspannung"}
+    await add(
+        hass,
+        source_entry,
+        LibraryNamed("u1", "h1", **sensor, entity_registry_enabled_default=False),
+    )
+    reg = er.async_get(hass)
+    old = reg.async_get_entity_id("sensor", "demo_plat", "u1")
+    assert old == "sensor.plug_betriebsspannung"
+    reg.async_update_entity(old, disabled_by=None)
+    await hass.async_block_till_done()
+    await add(hass, source_entry, LibraryNamed("u1", "h1", **sensor))
+    assert (
+        reg.async_get_entity_id("sensor", "demo_plat", "u1")
+        == "sensor.plug_operating_voltage"
+    )
+
+
+async def test_manual_id_matching_schema_follows(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Von Hand auf genau die Ziel-ID gesetzt: nach der nächsten Prüfung zieht sie wieder mit."""
+    dev = device(hass, source_entry, "t1", "Thermostat")
+    await manager.async_set_short_name(dev.id, "thermo")
+    await add(hass, source_entry, DemoSensor("u1", "t1", translation_key="temperature"))
+    reg = er.async_get(hass)
+    for new in ("sensor.mein_thermometer", "sensor.thermo_temperature"):
+        reg.async_update_entity(
+            reg.async_get_entity_id("sensor", "demo_plat", "u1"), new_entity_id=new
+        )
+        await hass.async_block_till_done()
+    await manager.async_check()
+    await manager.async_set_short_name(dev.id, "thermostat")
+    assert (
+        reg.async_get_entity_id("sensor", "demo_plat", "u1")
+        == "sensor.thermostat_temperature"
+    )
 
 
 async def test_name_property_pass_through(

@@ -31,13 +31,19 @@ Geräte & Dienste die Integration **Stable IDs** hinzufügen, am besten vor alle
 ## Was die Integration nicht anfasst
 
 - Entitäten ohne Gerät (Helfer, Template-Sensoren). Helfer englisch anlegen und danach deutsch umbenennen.
-- IDs, die jemand von Hand geändert hat.
+- IDs, die jemand von Hand geändert hat. Entspricht so eine ID genau dem Schema, zieht sie nach der nächsten Prüfung
+  wieder mit.
 - Entitäten, die eine Automation, ein Skript, eine Szene, Gruppe, Person oder ein Dashboard nennt, sobald es ums
   Nachziehen geht (Kurzname oder Bereich geändert). Node-RED und Templates sieht diese Prüfung nicht.
 - Ziel-IDs, die schon vergeben sind. Dann gibt es eine Reparaturmeldung, kein `_2`.
 
 Nach einer Geräteumbenennung bietet HA an, die Entity-IDs neu zu erzeugen. Wer das bestätigt, bekommt HAs deutsche
 IDs, und `stable_ids` behandelt sie danach als von Hand gesetzt. Also ablehnen.
+
+Deaktiviert angelegte Entitäten können eine ID in der Server-Sprache bekommen, wenn die Integration ihre Namen selbst
+übersetzt (Homematic). Beim Aktivieren wird die ID neu berechnet. Startet Home Assistant dazwischen neu, bleibt sie,
+und `check` meldet die Abweichung. Die Zeitplan-Schalter von Homematic(IP) Local behalten ihren deutschen Namen in der
+ID, weil die Integration keinen englischen dafür führt.
 
 ## Aktionen
 

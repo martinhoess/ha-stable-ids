@@ -103,6 +103,20 @@ async def async_english_name(
             return True, component_tr.get(key)
     return True, entry.original_name
 
+
+def _library_name(entity: Entity, name: str) -> str | None:
+    """Homematic(IP) Local: aiohomematic übersetzt selbst und führt den englischen Namen daneben."""
+    point = getattr(entity, "_data_point", None)
+    english = getattr(point, "name", None)
+    if not isinstance(english, str) or not english or english == name:
+        return None
+    if getattr(point, "translated_name", None) != name:
+        return None  # die Integration baut den Namen anders (Zeitplan-Schalter)
+    if english.startswith(f"{name} ") or english.endswith(f" {name}"):
+        return name  # Parameter mit leerer Übersetzung („State ch2“ heißt überall „ch2“)
+    return english
+
+
 def _live_name(
     entity: Entity, component_tr: dict[str, str], platform_tr: dict[str, str]
 ) -> tuple[bool, str | None]:
@@ -113,12 +127,31 @@ def _live_name(
         entity.platform_data.platform_translations,
     ):
         # Eigene name-Property, die den Namen wirklich ändert (reicht sie nur weiter wie
-        # bei ZHA, gilt der englische Weg unten). Mit Übersetzung ist ihre Sprache unklar
-        # (Matter hängt an den übersetzten Namen an), ohne ist es der Integrationstext.
-        if entity.translation_key is not None:
-            return False, None
+        # bei ZHA, gilt der englische Weg unten).
         name = entity.name
-        return True, name if isinstance(name, str) else None
+        if not isinstance(name, str):  # Hauptentität, in jeder Sprache ohne Namen
+            return True, None
+        if name == entity._device_class_name:  # noqa: SLF001
+            return True, entity._device_class_name_helper(component_tr)  # noqa: SLF001
+        if (english := _library_name(entity, name)) is not None:
+            return True, english
+        # Übersetzter Name mit Zusatz („Helligkeit ch1“, Matter „Temperatur (2)“): den übersetzten
+        # Teil tauschen.
+        local = entity._name_internal(  # noqa: SLF001
+            entity._device_class_name,  # noqa: SLF001
+            entity.platform_data.platform_translations,
+        )
+        english = entity._name_internal(  # noqa: SLF001
+            entity._device_class_name_helper(component_tr),  # noqa: SLF001
+            platform_tr,
+        )
+        if isinstance(local, str) and local and isinstance(english, str):
+            swapped, hits = re.subn(rf"(?<!\w){re.escape(local)}(?!\w)", lambda _: english, name)
+            if hits:
+                return True, swapped
+        if entity.translation_key is None:  # Text der Integration
+            return True, name
+        return False, None  # Sprache unklar
     name = entity._name_internal(  # noqa: SLF001
         entity._device_class_name_helper(component_tr),  # noqa: SLF001
         platform_tr,

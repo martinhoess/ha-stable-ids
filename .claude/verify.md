@@ -9,7 +9,7 @@ uvx -q ruff check --select F,E9,B custom_components tests
 
 - `requirements_test.txt` pinnt `pytest-homeassistant` auf die HA-Version, gegen die getestet wird. Das alte Paket
   `pytest-homeassistant-custom-component` endet bei 2026.10.4 und wird nicht verwendet.
-- Stand 2026-12-17: 45 Tests grün. Die Zahl zieht mit jedem neuen Test mit.
+- Stand 2026-12-17: 51 Tests grün. Die Zahl zieht mit jedem neuen Test mit.
 - Die GitHub-Prüfung (`.github/workflows/validate.yml`) führt dazu `hassfest` und die HACS-Prüfung aus.
 
 ## Ausrollen
@@ -24,4 +24,4 @@ der Eintrag ist geladen. Grün belegt nicht:
 - Verweise aus Templates und Node-RED: Die HA-Suche sieht sie nicht, `stable_ids` kann solche Entitäten beim
   Nachziehen umbenennen.
 - Fehlt der Speicher, steigt nur die Zahl `no_short_name`, rot wird nichts.
-- Entitäten mit Flag „von Hand“ fallen dauerhaft aus der Prüfung.
+- Entitäten mit Flag „von Hand“ fallen aus der Prüfung, solange ihre ID vom Schema abweicht.

@@ -9,7 +9,7 @@ import re
 from typing import Any
 
 from homeassistant.components.search import ItemType, Searcher
-from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.const import ATTR_RESTORED, EVENT_STATE_CHANGED
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import (
     device_registry as dr,
@@ -67,8 +67,8 @@ class StableIds:
             "watch": {},
         }
         self._pending: dict[
-            str, str
-        ] = {}  # entity_id -> Registry-ID, warten auf ersten Zustand
+            str, bool
+        ] = {}  # entity_id -> Verwendung prüfen, warten auf ersten Zustand
         self._own: set[tuple[str, str]] = set()  # eigene Umbenennungen (alt, neu)
         self._unsub: list[CALLBACK_TYPE] = []
         self._finding_issues: set[str] = set()
@@ -135,9 +135,11 @@ class StableIds:
     @callback
     def _on_state_changed(self, event: Event) -> None:
         entity_id = event.data["entity_id"]
-        self._pending.pop(entity_id, None)
+        if event.data["new_state"].attributes.get(ATTR_RESTORED):
+            return  # Platzhalter von HA, die Entität selbst fehlt noch
+        check_used = self._pending.pop(entity_id)
         self.hass.async_create_task(
-            self._async_rename_entity(entity_id, REASON_NEW, check_used=False)
+            self._async_rename_entity(entity_id, REASON_NEW, check_used=check_used)
         )
 
     @callback
@@ -154,20 +156,25 @@ class StableIds:
                     )
                 )
             else:
-                self._pending[entry.entity_id] = entry.id
+                self._pending[entry.entity_id] = False
         elif data["action"] == "remove":
             self._pending.pop(data["entity_id"], None)
         elif data["action"] == "update" and "old_entity_id" in data:
             old, new = data["old_entity_id"], data["entity_id"]
+            if old in self._pending:
+                self._pending[new] = self._pending.pop(old)
             if (old, new) in self._own:
                 self._own.discard((old, new))
                 return
-            if old in self._pending:
-                self._pending[new] = self._pending.pop(old)
             entry = er.async_get(self.hass).async_get(new)
             if entry is not None and entry.device_id is not None:
                 self._entry(entry.id)["manual"] = True
                 self._save()
+        elif data["action"] == "update" and "disabled_by" in data["changes"]:
+            # Deaktiviert angelegt kannte sie nur den Namen aus der Registry, jetzt neu berechnen.
+            entry = er.async_get(self.hass).async_get(data["entity_id"])
+            if entry is not None and entry.device_id and entry.disabled_by is None:
+                self._pending[entry.entity_id] = True
 
     @callback
     def _on_device_registry(self, event: Event) -> None:
@@ -432,11 +439,15 @@ class StableIds:
                         )
                 continue
             stored = self._entry(entry.id)
-            if stored.get("manual") or stored.get("hold"):
+            if stored.get("hold"):
                 continue
             if entry.device_id not in self.data["short_names"]:
                 continue  # als no_short_name gemeldet
             target, ok = await self._async_target(entry)
+            if stored.get("manual"):
+                if target == entry.entity_id:  # folgt dem Schema, also wieder mitziehen
+                    del stored["manual"]
+                continue
             if not ok:
                 findings.append(
                     {"kind": "no_english_name", "entity_id": entry.entity_id}

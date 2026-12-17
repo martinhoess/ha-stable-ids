@@ -25,11 +25,19 @@ EN = {
         f"component.{PLATFORM}.entity.sensor.temperature.name": "Temperature",
         f"component.{PLATFORM}.entity.sensor.socket_power.name": "Socket {socket_id} power",
         f"component.{PLATFORM}.entity.sensor.poe_power.name": "PoE power",
+        f"component.{PLATFORM}.entity.sensor.thermostat.name": "Thermostat",
     },
     "entity_component": {
         "component.sensor.entity_component.humidity.name": "Humidity",
         "component.sensor.entity_component.temperature.name": "Temperature",
     },
+}
+
+DE = {
+    f"component.{PLATFORM}.entity.sensor.temperature.name": "Temperatur",
+    f"component.{PLATFORM}.entity.sensor.socket_power.name": "Steckdose {socket_id} Leistung",
+    f"component.{PLATFORM}.entity.sensor.poe_power.name": "PoE-Leistung",
+    f"component.{PLATFORM}.entity.sensor.thermostat.name": "Thermostat",
 }
 
 
@@ -131,6 +139,7 @@ async def add(
     platform.config_entry = source
     # wie in echt: original_name kommt in der Server-Sprache in die Registry
     await platform.platform_data.async_load_translations()
+    platform.platform_data.platform_translations = DE
     await platform.async_add_entities(list(entities))
     await hass.async_block_till_done()
 
