@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Language: German
+  All artifacts must be written in German (echte Umlaute ä/ö/ü/ß).
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Code identifiers are English, snake_case.
+
+  Projekt: stable_ids, eine Home-Assistant-Custom-Integration (Repo ha-stable-ids). Sie gibt neuen Entitäten
+  englische Entity-IDs, während Bereiche, Geräte und Entitäten deutsche Namen tragen (Server-Sprache de).
+  Die ID folgt HAs eigener Einstellung „Entity ID format“, nur die Teile werden ersetzt: Bereich durch die
+  Bereichs-ID, Gerät durch einen englischen Kurznamen je Gerät, Entität durch den englischen Namen aus den
+  Übersetzungen der Integration. Die Integration legt keine eigenen Entitäten an.
+  Ziel: HA 2026.12 und neuer. Sie wird abgeschaltet,
+  sobald HA getrennte IDs und Namen selbst kann (feature-requests#5460).
+  Grundsätze: keine überflüssigen Entitäten, kein YAML, Einstellungen in der UI.
+
+rules:
+  specs:
+    - Jedes Szenario ist prüfbar und nennt seinen Beleg (pytest-Test oder Prüfschritt aus .claude/verify.md).
+  tasks:
+    - Jede Aufgabe nennt, womit sie belegt wird.
+
+operations:
+  apply:
+    guidance:
+      - Nach jedem abgeschlossenen Baustein Code-Review, Findings beheben, dann committen.
+      - Fertig heißt, .claude/verify.md ist grün, und die Tests messen die geänderte Stelle.
+      - "Verify-Kontrakt: .claude/verify.md kommt in den Commit mit dem ersten Testkommando oder Deploy und zieht bei jeder Änderung von Testaufruf, Version, Port, Stack, Ablage oder Health-Pfad im selben Commit mit."
+  archive:
+    guidance:
+      - Vor dem Archivieren muss .claude/verify.md grün sein.

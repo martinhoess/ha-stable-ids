@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Stable IDs",
+        "description": "Gives new entities English entity IDs built from area ID, device short name and the English entity name. Names stay as they are."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device short name",
+        "data": {
+          "device_id": "Device"
+        }
+      },
+      "short_name": {
+        "title": "Device short name",
+        "description": "English short name for {device}. Used as the device part of new entity IDs.",
+        "data": {
+          "short_name": "Short name"
+        }
+      }
+    },
+    "error": {
+      "invalid_short_name": "Use letters a–z, digits or underscores."
+    }
+  },
+  "issues": {
+    "short_name": {
+      "title": "Set a short name for {device}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Set a short name for {device}",
+            "description": "Entity IDs of {device} use this English short name. Confirm or change the suggestion.",
+            "data": {
+              "short_name": "Short name"
+            }
+          }
+        },
+        "error": {
+          "invalid_short_name": "Use letters a–z, digits or underscores."
+        },
+        "abort": {
+          "device_gone": "The device no longer exists.",
+          "not_loaded": "Stable IDs is not loaded."
+        }
+      }
+    },
+    "finding_collision": {
+      "title": "Entity ID taken: {entity_id}",
+      "description": "{entity_id} should be {expected}, but that ID is already taken. Choose a different short name or rename the other entity."
+    },
+    "finding_used": {
+      "title": "Entity ID kept because it is in use: {entity_id}",
+      "description": "{entity_id} should be {expected}, but automations, scripts, scenes, groups, persons or dashboards use it. Rename it by hand if you want."
+    },
+    "finding_mismatch": {
+      "title": "Entity ID differs: {entity_id}",
+      "description": "{entity_id} should be {expected}. Nothing uses it, so it can be renamed: confirm the device's short name again in the Stable IDs options."
+    },
+    "finding_no_english_name": {
+      "title": "No English name for {entity_id}",
+      "description": "No English name could be found for {entity_id}, so its ID was not changed."
+    },
+    "finding_helper_umlaut": {
+      "title": "Helper ID with umlaut leftovers: {entity_id}",
+      "description": "{entity_id} was created with a German name. Create helpers with an English name and rename them afterwards, or change the entity ID by hand."
+    },
+    "watch_5460": {
+      "title": "Something changed in feature request #5460",
+      "description": "The discussion about separate entity IDs and names now has {comments} comments (state: {state}). If Home Assistant supports it, Stable IDs can be removed."
+    }
+  },
+  "services": {
+    "check": {
+      "name": "Check",
+      "description": "Lists entity IDs that do not follow the scheme."
+    },
+    "undo": {
+      "name": "Undo",
+      "description": "Reverts the logged renames, for all devices or one device including its child devices.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "Only undo renames of this device and its child devices (such as switch ports)."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Stable IDs",
+        "description": "Gibt neuen Entitäten englische Entity-IDs aus Bereichs-ID, Kurzname des Geräts und englischem Entitätsnamen. Die Namen bleiben, wie sie sind."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kurzname des Geräts",
+        "data": {
+          "device_id": "Gerät"
+        }
+      },
+      "short_name": {
+        "title": "Kurzname des Geräts",
+        "description": "Englischer Kurzname für {device}. Er bildet den Geräteteil neuer Entity-IDs.",
+        "data": {
+          "short_name": "Kurzname"
+        }
+      }
+    },
+    "error": {
+      "invalid_short_name": "Nur Buchstaben a–z, Ziffern oder Unterstriche."
+    }
+  },
+  "issues": {
+    "short_name": {
+      "title": "Kurzname für {device} festlegen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Kurzname für {device} festlegen",
+            "description": "Die Entity-IDs von {device} verwenden diesen englischen Kurznamen. Vorschlag bestätigen oder ändern.",
+            "data": {
+              "short_name": "Kurzname"
+            }
+          }
+        },
+        "error": {
+          "invalid_short_name": "Nur Buchstaben a–z, Ziffern oder Unterstriche."
+        },
+        "abort": {
+          "device_gone": "Das Gerät gibt es nicht mehr.",
+          "not_loaded": "Stable IDs ist nicht geladen."
+        }
+      }
+    },
+    "finding_collision": {
+      "title": "Entity-ID vergeben: {entity_id}",
+      "description": "{entity_id} sollte {expected} heißen, diese ID ist aber schon vergeben. Anderen Kurznamen wählen oder die andere Entität umbenennen."
+    },
+    "finding_used": {
+      "title": "Entity-ID bleibt, weil sie verwendet wird: {entity_id}",
+      "description": "{entity_id} sollte {expected} heißen, wird aber in Automationen, Skripten, Szenen, Gruppen, Personen oder Dashboards verwendet. Bei Bedarf von Hand umbenennen."
+    },
+    "finding_mismatch": {
+      "title": "Entity-ID weicht ab: {entity_id}",
+      "description": "{entity_id} sollte {expected} heißen. Sie wird nirgends verwendet: Kurznamen des Geräts in den Optionen von Stable IDs erneut bestätigen, dann wird sie umbenannt."
+    },
+    "finding_no_english_name": {
+      "title": "Kein englischer Name für {entity_id}",
+      "description": "Für {entity_id} ließ sich kein englischer Name finden, die ID blieb deshalb unverändert."
+    },
+    "finding_helper_umlaut": {
+      "title": "Helfer-ID mit Umlaut-Resten: {entity_id}",
+      "description": "{entity_id} wurde mit deutschem Namen angelegt. Helfer englisch anlegen und danach umbenennen, oder die Entity-ID von Hand ändern."
+    },
+    "watch_5460": {
+      "title": "Neues in Feature-Request #5460",
+      "description": "Die Diskussion über getrennte Entity-IDs und Namen hat jetzt {comments} Kommentare (Zustand: {state}). Kann Home Assistant das selbst, lässt sich Stable IDs entfernen."
+    }
+  },
+  "services": {
+    "check": {
+      "name": "Prüfen",
+      "description": "Listet Entity-IDs, die nicht dem Schema folgen."
+    },
+    "undo": {
+      "name": "Rückgängig",
+      "description": "Nimmt die protokollierten Umbenennungen zurück, für alle Geräte oder ein Gerät samt Kind-Geräten.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Nur Umbenennungen dieses Geräts und seiner Kind-Geräte (etwa Switch-Ports) zurücknehmen."
+        }
+      }
+    }
+  }
+}

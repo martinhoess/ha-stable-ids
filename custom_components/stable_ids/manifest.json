@@ -1,0 +1,22 @@
+{
+  "domain": "stable_ids",
+  "name": "Stable IDs",
+  "after_dependencies": [
+    "lovelace"
+  ],
+  "codeowners": [
+    "@martinhoess"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "repairs",
+    "search"
+  ],
+  "documentation": "https://github.com/martinhoess/ha-stable-ids",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/martinhoess/ha-stable-ids/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.1"
+}
