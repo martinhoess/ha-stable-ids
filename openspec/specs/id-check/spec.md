@@ -29,6 +29,19 @@ englischen Namen, Helfer mit ID aus einem Namen mit Umlaut. Jeder Befund nennt A
 - **THEN** lautet der Befund „weicht ab“, nicht „verwendet“; die Meldung rät, den Kurznamen erneut zu bestätigen
 - Beleg: pytest `test_check_mismatch_not_used`
 
+#### Scenario: Deaktiviert ohne englischen Namen
+- **GIVEN** eine deaktivierte Entität, deren englischer Name sich nur am lebenden Objekt berechnen lässt (Homematic-Systemvariable)
+- **WHEN** `stable_ids.check` aufgerufen wird
+- **THEN** gibt es für sie keinen Befund „ohne englischen Namen“; beim Aktivieren wird die ID neu berechnet
+- **AND** steckt ein Wort mit Umlaut aus ihrem Namen in der ID, bleibt der Befund
+- Beleg: pytest `test_check_disabled_no_english_name_skipped`, `test_check_disabled_umlaut_id_reported`
+
+#### Scenario: Deaktiviert mit abweichender ID
+- **GIVEN** eine deaktivierte Entität, deren ID von der berechenbaren Ziel-ID abweicht
+- **WHEN** `stable_ids.check` aufgerufen wird
+- **THEN** bleibt der Befund „weicht ab“: auch ausgeschaltete Entitäten sollen richtig heißen
+- Beleg: pytest `test_check_disabled_mismatch_reported`
+
 ### Requirement: Befunde als Reparaturmeldungen
 Die Integration SHALL einmal täglich und nach dem Start prüfen und jeden Befund außer „Gerät ohne Kurzname“
 (das hat seine eigene Meldung) als Reparaturmeldung zeigen. Behobene Befunde SHALL ihre Meldung beim nächsten

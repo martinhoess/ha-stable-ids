@@ -449,9 +449,14 @@ class StableIds:
                     del stored["manual"]
                 continue
             if not ok:
-                findings.append(
-                    {"kind": "no_english_name", "entity_id": entry.entity_id}
-                )
+                # Deaktiviert kennt sie nur den Namen aus der Registry, beim Aktivieren wird neu berechnet.
+                # Steckt ein deutsches Wort mit Umlaut in der ID, trotzdem melden: auch ausgeschaltet soll sie stimmen.
+                object_id = entry.entity_id.split(".", 1)[1]
+                german_id = umlaut_tokens(entry.original_name or "") & set(object_id.split("_"))
+                if entry.disabled_by is None or german_id:
+                    findings.append(
+                        {"kind": "no_english_name", "entity_id": entry.entity_id}
+                    )
                 continue
             if target is None or target == entry.entity_id:
                 continue

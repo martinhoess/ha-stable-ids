@@ -42,7 +42,9 @@ IDs, und `stable_ids` behandelt sie danach als von Hand gesetzt. Also ablehnen.
 
 Deaktiviert angelegte Entitäten können eine ID in der Server-Sprache bekommen, wenn die Integration ihre Namen selbst
 übersetzt (Homematic). Beim Aktivieren wird die ID neu berechnet. Startet Home Assistant dazwischen neu, bleibt sie,
-und `check` meldet die Abweichung. Die Zeitplan-Schalter von Homematic(IP) Local behalten ihren deutschen Namen in der
+und `check` meldet die Abweichung. Lässt sich der englische Name einer deaktivierten Entität nur am lebenden Objekt
+berechnen (Homematic-Systemvariablen), meldet `check` das erst nach dem Aktivieren, außer die ID enthält schon ein
+deutsches Wort mit Umlaut. Die Zeitplan-Schalter von Homematic(IP) Local behalten ihren deutschen Namen in der
 ID, weil die Integration keinen englischen dafür führt.
 
 ## Aktionen

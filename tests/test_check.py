@@ -114,3 +114,72 @@ async def test_check_mismatch_not_used(hass: HomeAssistant, manager, source_entr
     ]
     issue = ir.async_get(hass).async_get_issue("stable_ids", f"finding_mismatch_{entity_id}")
     assert issue.config_entry_id == manager.entry_id
+
+
+async def test_check_disabled_no_english_name_skipped(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Deaktiviert fehlt nur der englische Name: kein Befund, beim Aktivieren wird neu berechnet."""
+    dev = device(hass, source_entry, "t1", "Thermostat")
+    await manager.async_set_short_name(dev.id, "thermo")
+    # Platzhalter im Übersetzungstext: ohne lebendes Objekt nicht berechenbar (wie Homematic-Systemvariablen)
+    await add(
+        hass,
+        source_entry,
+        DemoSensor(
+            "u1",
+            "t1",
+            translation_key="socket_power",
+            translation_placeholders={"socket_id": "1"},
+            entity_registry_enabled_default=False,
+        ),
+    )
+    reg = er.async_get(hass)
+    entity_id = reg.async_get_entity_id("sensor", "demo_plat", "u1")
+    assert reg.async_get(entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    findings = await manager.async_check()
+    assert all(f.get("entity_id") != entity_id for f in findings), findings
+    assert not ir.async_get(hass).async_get_issue(
+        "stable_ids", f"finding_no_english_name_{entity_id}"
+    )
+
+
+async def test_check_disabled_mismatch_reported(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Auch deaktiviert soll die ID stimmen: eine Abweichung bleibt ein Befund."""
+    dev = device(hass, source_entry, "t1", "Thermostat")
+    await manager.async_set_short_name(dev.id, "thermo")
+    hass.states.async_set("sensor.thermo_temperature", "1")
+    await add(hass, source_entry, DemoSensor("u1", "t1", translation_key="temperature"))
+    hass.states.async_remove("sensor.thermo_temperature")
+    reg = er.async_get(hass)
+    entity_id = reg.async_get_entity_id("sensor", "demo_plat", "u1")
+    reg.async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    assert {
+        "kind": "mismatch", "entity_id": entity_id, "expected": "sensor.thermo_temperature"
+    } in await manager.async_check()
+
+
+async def test_check_disabled_umlaut_id_reported(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """Deaktiviert, aber mit deutschem Umlaut-Wort in der ID: der Befund bleibt."""
+    dev = device(hass, source_entry, "t1", "Thermostat")
+    await manager.async_set_short_name(dev.id, "thermo")
+    await add(
+        hass,
+        source_entry,
+        DemoSensor(
+            "u1",
+            "t1",
+            translation_key="socket_power",
+            translation_placeholders={"socket_id": "1"},
+            entity_registry_enabled_default=False,
+        ),
+    )
+    reg = er.async_get(hass)
+    entity_id = reg.async_get_entity_id("sensor", "demo_plat", "u1")
+    reg.async_update_entity(entity_id, original_name="Zähler", new_entity_id="sensor.thermo_zahler")
+    manager._entry(reg.async_get("sensor.thermo_zahler").id).pop("manual", None)
+    assert {"kind": "no_english_name", "entity_id": "sensor.thermo_zahler"} in await manager.async_check()
