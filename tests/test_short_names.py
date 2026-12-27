@@ -84,6 +84,22 @@ async def test_repair_removed_with_device(
     )
 
 
+async def test_short_name_survives_removal(
+    hass: HomeAssistant, manager, source_entry
+) -> None:
+    """HA gibt einem entfernten Gerät, das wiederkommt, dieselbe ID zurück."""
+    dev = device(hass, source_entry, "sw", "Switch")
+    await manager.async_set_short_name(dev.id, "switch_office")
+    dr.async_get(hass).async_remove_device(dev.id)
+    await hass.async_block_till_done()
+    assert device(hass, source_entry, "sw", "Switch").id == dev.id
+    await hass.async_block_till_done()
+    assert manager.data["short_names"][dev.id] == "switch_office"
+    assert (
+        ir.async_get(hass).async_get_issue("stable_ids", f"short_name_{dev.id}") is None
+    )
+
+
 async def test_child_device_auto_short_name(
     hass: HomeAssistant, manager, source_entry
 ) -> None:

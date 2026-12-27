@@ -181,9 +181,9 @@ class StableIds:
         data = event.data
         device_id = data["device_id"]
         if data["action"] == "remove":
+            # Der Kurzname bleibt: Kommt das Gerät wieder, gibt HA ihm dieselbe ID.
+            # shortcut: Namen endgültig entfernter Geräte bleiben für immer liegen, das sind ein paar Bytes je Gerät und stört niemanden
             ir.async_delete_issue(self.hass, DOMAIN, f"{ISSUE_SHORT_NAME}_{device_id}")
-            if self.data["short_names"].pop(device_id, None) is not None:
-                self._save()
             return
         device = dr.async_get(self.hass).async_get(device_id)
         if device is None:

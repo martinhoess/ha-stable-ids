@@ -25,7 +25,8 @@ als Unterstrich). Ein leerer Kurzname ist ungültig.
 ### Requirement: Reparaturmeldung für neue Geräte
 Für jedes Gerät ohne Kurznamen, das kein Kind-Gerät ist, SHALL eine Reparaturmeldung erscheinen. Ihr
 Formular SHALL mit einem Vorschlag aus dem Originalnamen der Integration vorbelegt sein. Bestätigen speichert
-den Kurznamen und schließt die Meldung.
+den Kurznamen und schließt die Meldung. Der Kurzname SHALL auch bestehen bleiben, wenn das Gerät entfernt wird und
+später mit derselben ID wiederkommt.
 
 #### Scenario: Neues Gerät
 - **WHEN** eine Integration das Gerät „USW-24-PoE“ anlegt, das der Nutzer „Switch Büro“ nennt
@@ -41,6 +42,11 @@ den Kurznamen und schließt die Meldung.
 - **WHEN** ein Gerät mit offener Meldung entfernt wird
 - **THEN** verschwindet auch die Meldung
 - Beleg: pytest `test_repair_removed_with_device`
+
+#### Scenario: Gerät kommt wieder
+- **WHEN** ein Gerät mit Kurzname `switch_office` entfernt wird und wiederkommt
+- **THEN** hat es weiter den Kurznamen `switch_office`, und es erscheint keine Meldung
+- Beleg: pytest `test_short_name_survives_removal`
 
 ### Requirement: Kurzname für Kind-Geräte
 Ein Kind-Gerät ohne eigenen Kurznamen SHALL automatisch den umgeschriebenen eigenen Namen als Kurznamen
